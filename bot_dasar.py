@@ -3,6 +3,9 @@ import random
 import cv2
 import numpy as np
 import adbutils
+import pytesseract
+
+pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 
 class BotRoK:
@@ -20,7 +23,6 @@ class BotRoK:
         return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
 
     def tap_acak(self, x, y, toleransi=5):
-        # Geser titik klik secara acak ±5 piksel agar lebih natural seperti manusia
         x_final = x + random.randint(-toleransi, toleransi)
         y_final = y + random.randint(-toleransi, toleransi)
         self.device.click(x_final, y_final)
@@ -43,10 +45,18 @@ class BotRoK:
 
         return False
 
+    def baca_teks(self, x, y, w, h):
+        layar = self.ambil_layar()
+        potongan = layar[y : y + h, x : x + w]
 
-bot_utama = BotRoK("Akun_Utama", 5555)
+        abu = cv2.cvtColor(potongan, cv2.COLOR_BGR2GRAY)
+        besar = cv2.resize(abu, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+        _, hitam_putih = cv2.threshold(besar, 150, 255, cv2.THRESH_BINARY)
+
+        return pytesseract.image_to_string(hitam_putih, config="--psm 7").strip()
 
 
-ketemu = bot_utama.cari_dan_klik("assets/tombol_tas.png")
-if not ketemu:
-    print("Tombol target sedang tidak tampil di layar.")
+# --- UJI COBA KEMAMPUAN LENGKAP BOT ---
+bot = BotRoK("Akun_Utama", 5555)
+rss_terbaca = bot.baca_teks(684, 11, 76, 24)
+print(f"Jumlah RSS saat ini: {rss_terbaca}")
