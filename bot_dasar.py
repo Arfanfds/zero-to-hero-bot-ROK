@@ -1,0 +1,52 @@
+import time
+import random
+import cv2
+import numpy as np
+import adbutils
+
+
+class BotRoK:
+    def __init__(self, nama_akun, port_emulator):
+        self.nama = nama_akun
+        self.alamat = f"127.0.0.1:{port_emulator}"
+
+        adb = adbutils.AdbClient(host="127.0.0.1", port=5037)
+        adb.connect(self.alamat)
+        self.device = adb.device(serial=self.alamat)
+        print(f"[{self.nama}] Berhasil terhubung ke {self.alamat}")
+
+    def ambil_layar(self):
+        pil_img = self.device.screenshot()
+        return cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
+
+    def tap_acak(self, x, y, toleransi=5):
+        # Geser titik klik secara acak ±5 piksel agar lebih natural seperti manusia
+        x_final = x + random.randint(-toleransi, toleransi)
+        y_final = y + random.randint(-toleransi, toleransi)
+        self.device.click(x_final, y_final)
+        print(f"[{self.nama}] Klik di ({x_final}, {y_final})")
+
+    def cari_dan_klik(self, path_template, threshold=0.85):
+        layar = self.ambil_layar()
+        template = cv2.imread(path_template)
+        tinggi, lebar, _ = template.shape
+
+        hasil = cv2.matchTemplate(layar, template, cv2.TM_CCOEFF_NORMED)
+        _, max_val, _, max_loc = cv2.minMaxLoc(hasil)
+
+        if max_val >= threshold:
+            tengah_x = max_loc[0] + (lebar // 2)
+            tengah_y = max_loc[1] + (tinggi // 2)
+            print(f"[{self.nama}] Menemukan '{path_template}' (skor: {max_val:.2f})")
+            self.tap_acak(tengah_x, tengah_y)
+            return True
+
+        return False
+
+
+bot_utama = BotRoK("Akun_Utama", 5555)
+
+
+ketemu = bot_utama.cari_dan_klik("assets/tombol_tas.png")
+if not ketemu:
+    print("Tombol target sedang tidak tampil di layar.")
