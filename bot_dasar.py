@@ -31,6 +31,9 @@ class BotRoK:
     def cari_dan_klik(self, path_template, threshold=0.85):
         layar = self.ambil_layar()
         template = cv2.imread(path_template)
+        if template is None:
+            print(f"[ERROR] File gambar tidak ditemukan: '{path_template}'")
+            return False
         tinggi, lebar, _ = template.shape
 
         hasil = cv2.matchTemplate(layar, template, cv2.TM_CCOEFF_NORMED)
@@ -55,8 +58,17 @@ class BotRoK:
 
         return pytesseract.image_to_string(hitam_putih, config="--psm 7").strip()
 
+    def tunggu_dan_klik(self, path_template, batas_waktu=5, threshold=0.85):
+        waktu_mulai = time.time()
+        while time.time() - waktu_mulai < batas_waktu:
+            if self.cari_dan_klik(path_template, threshold):
+                return True
+            time.sleep(0.5)
+        print(f"[{self.nama}] Gagal menemukan '{path_template}' setelah {batas_waktu} detik.")
+        return False
 
 # --- UJI COBA KEMAMPUAN LENGKAP BOT ---
-bot = BotRoK("Akun_Utama", 5555)
-rss_terbaca = bot.baca_teks(684, 11, 76, 24)
-print(f"Jumlah RSS saat ini: {rss_terbaca}")
+if __name__ == "__main__":
+    bot = BotRoK("Akun_Utama", 5555)
+    rss_terbaca = bot.baca_teks(684, 11, 76, 24)
+    print(f"Jumlah RSS saat ini: {rss_terbaca}")
