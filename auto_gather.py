@@ -24,7 +24,49 @@ class BotFarmer(BotRoK):
         # Jika indikator slot tidak muncul di layar (0 pasukan keluar), berarti semua slot kosong
         return True
 
-    def kirim_satu_pasukan(self, gambar_jenis_rss="assets/tombol_search_food.png"):
+    def baca_level_rss(self, pos_plus, simpan_debug=None):
+        px, py = pos_plus
+        # Perkiraan posisi teks "Level: X" di atas tombol '+' untuk layar 1280x720
+        x = max(0, px - 95)
+        y = max(0, py - 48)
+        teks = self.baca_teks(x, y, 100, 30, threshold_biner=165, simpan_debug=simpan_debug)
+
+        angka = re.findall(r"\d+", teks)
+        if angka:
+            level = int(angka[-1])  # Ambil angka terakhir biar aman kalau "Level" kebaca "Leve1"
+            if 1 <= level <= 12:
+                return level
+        return None
+
+    def reset_ke_level_maks(self, pos_plus, maks_klik=6):
+        level_sekarang = self.baca_level_rss(pos_plus, simpan_debug="debug_level.png")
+        for _ in range(maks_klik):
+            self.tap_acak(*pos_plus, toleransi=3)
+            time.sleep(0.35)
+            level_baru = self.baca_level_rss(pos_plus)
+
+            if level_sekarang is not None and level_baru is not None:
+                if level_baru == level_sekarang:
+                    print(f"[{self.nama}] Level udah mentok di maks: Level {level_baru}")
+                    return level_baru
+                if level_baru > level_sekarang:
+                    level_sekarang = level_baru
+            elif level_baru is not None:
+                level_sekarang = level_baru
+
+        if level_sekarang is not None:
+            print(f"[{self.nama}] Level setelah reset: Level {level_sekarang}")
+        else:
+            print(f"[{self.nama}] Angka level gagal kebaca OCR (cek debug_level.png), pakai batas klik cadangan.")
+        return level_sekarang
+
+    def tutup_panel_search(self):
+        # Klik tombol '<' di pojok kiri atas biar menu Search nutup tanpa kepencet tambang/barbarian
+        if self.cari_posisi("assets/tombol_minus_rss.png", threshold=0.75):
+            self.tap_acak(42, 45, toleransi=5)
+            self.jeda_manusia(0.6, 1.0)
+
+    def kirim_satu_pasukan(self, gambar_jenis_rss="assets/tombol_search_food.png", level_minimal=5):
         print(f"\n[{self.nama}] --- Memulai siklus pengiriman pasukan ({gambar_jenis_rss}) ---")
 
         if self.cari_dan_klik("assets/tombol_keluarkota.png"):
@@ -38,24 +80,71 @@ class BotFarmer(BotRoK):
             return False
         self.jeda_manusia()
 
-        if not self.tunggu_dan_klik("assets/tombol_cari_rss.png"):
-            return False
-        self.jeda_manusia(1.2, 2.0)
+        # Simpan koordinat tombol sebelum klik Search pertama kali
+        pos_minus = self.cari_posisi("assets/tombol_minus_rss.png", threshold=0.80)
+        pos_plus = self.cari_posisi("assets/tombol_plus_rss.png", threshold=0.80)
+        pos_cari = self.cari_posisi("assets/tombol_cari_rss.png", threshold=0.80)
 
-        if not self.tunggu_dan_klik("assets/tombol_gather.png"):
-            print(f"[{self.nama}] Tambang sudah ditempati orang lain atau gagal diklik.")
+        if not (pos_minus and pos_plus and pos_cari):
+            print(f"[{self.nama}] Tombol -, +, atau Search nggak ketemu di panel RSS.")
+            self.tutup_panel_search()
             return False
+
+        # Naikkan lagi level ke paling tinggi buat karakter ini
+        level_saat_ini = self.reset_ke_level_maks(pos_plus)
+        percobaan_turun = 0
+        batas_turun_fallback = 3  # Cuma kepakai kalau OCR gagal baca angka
+        ditemukan = False
+
+        while True:
+            if level_saat_ini is not None:
+                print(f"[{self.nama}] Nyari RSS Level {level_saat_ini}...")
+            else:
+                print(f"[{self.nama}] Nyari RSS (turun ke-{percobaan_turun})...")
+
+            self.tap_acak(*pos_cari, toleransi=8)
+            self.jeda_manusia(1.2, 1.8)
+
+            if self.tunggu_dan_klik("assets/tombol_gather.png", batas_waktu=3):
+                ditemukan = True
+                break
+
+            # Pastikan panel masih kebuka (tombol '-' masih ada)
+            if not self.cari_posisi("assets/tombol_minus_rss.png", threshold=0.75):
+                print(f"[{self.nama}] Panel pencarian udah nutup tapi tombol Gather nggak muncul.")
+                return False
+
+            if level_saat_ini is not None:
+                if level_saat_ini <= level_minimal:
+                    print(f"[{self.nama}] RSS kosong sampai batas minimal (Level {level_minimal}). Lanjut RSS berikutnya.")
+                    self.tutup_panel_search()
+                    return False
+                level_saat_ini -= 1
+            else:
+                if percobaan_turun >= batas_turun_fallback:
+                    print(f"[{self.nama}] Batas turun cadangan habis. Lanjut RSS berikutnya.")
+                    self.tutup_panel_search()
+                    return False
+                percobaan_turun += 1
+
+            print(f"[{self.nama}] Nggak ketemu, nurunin 1 level...")
+            self.tap_acak(*pos_minus, toleransi=3)
+            self.jeda_manusia(0.5, 0.9)
+
+        if not ditemukan:
+            return False
+
         self.jeda_manusia()
 
         if not self.tunggu_dan_klik("assets/tombol_new_troops.png"):
-            print(f"[{self.nama}] Slot antrean pasukan penuh atau tidak tersedia.")
+            print(f"[{self.nama}] Slot antrean pasukan penuh atau nggak tersedia.")
             return False
         self.jeda_manusia()
 
         if not self.tunggu_dan_klik("assets/tombol_march.png"):
             return False
 
-        print(f"[{self.nama}] [SUKSES] Pasukan berhasil diberangkatkan ke tambang!")
+        print(f"[{self.nama}] [SUKSES] Pasukan berhasil berangkat!")
         return True
 
     def jalankan_otomatis(self, daftar_rss):
@@ -70,9 +159,8 @@ class BotFarmer(BotRoK):
 
                 if self.cek_slot_kosong():
                     target_rss = daftar_rss[indeks_rss % len(daftar_rss)]
-                    berhasil = self.kirim_satu_pasukan(target_rss)
-                    if berhasil:
-                        indeks_rss += 1
+                    self.kirim_satu_pasukan(target_rss, level_minimal=5)
+                    indeks_rss += 1
                     self.jeda_manusia(2.0, 3.5)
                 else:
                     waktu_tunggu = random.randint(45, 75)
@@ -82,6 +170,8 @@ class BotFarmer(BotRoK):
             except KeyboardInterrupt:
                 print(f"\n[{self.nama}] Bot dihentikan secara manual oleh pengguna.")
                 break
+
+    
 
 
 if __name__ == "__main__":

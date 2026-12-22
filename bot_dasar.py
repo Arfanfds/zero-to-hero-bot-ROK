@@ -48,15 +48,18 @@ class BotRoK:
 
         return False
 
-    def baca_teks(self, x, y, w, h):
-        layar = self.ambil_layar()
-        potongan = layar[y : y + h, x : x + w]
+    def baca_teks(self, x, y, w, h, threshold_biner=150, simpan_debug=None):
+            layar = self.ambil_layar()
+            potongan = layar[y : y + h, x : x + w]
 
-        abu = cv2.cvtColor(potongan, cv2.COLOR_BGR2GRAY)
-        besar = cv2.resize(abu, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
-        _, hitam_putih = cv2.threshold(besar, 150, 255, cv2.THRESH_BINARY)
+            abu = cv2.cvtColor(potongan, cv2.COLOR_BGR2GRAY)
+            besar = cv2.resize(abu, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+            _, hitam_putih = cv2.threshold(besar, threshold_biner, 255, cv2.THRESH_BINARY)
 
-        return pytesseract.image_to_string(hitam_putih, config="--psm 7").strip()
+            if simpan_debug:
+                cv2.imwrite(simpan_debug, hitam_putih)
+
+            return pytesseract.image_to_string(hitam_putih, config="--psm 7").strip()
 
     def tunggu_dan_klik(self, path_template, batas_waktu=5, threshold=0.85):
         waktu_mulai = time.time()
@@ -66,6 +69,23 @@ class BotRoK:
             time.sleep(0.5)
         print(f"[{self.nama}] Gagal menemukan '{path_template}' setelah {batas_waktu} detik.")
         return False
+
+    def cari_posisi(self, path_template, threshold=0.85):
+        layar = self.ambil_layar()
+        template = cv2.imread(path_template)
+        if template is None:
+            print(f"[ERROR] File gambar tidak ditemukan: '{path_template}'")
+            return None
+
+        tinggi, lebar, _ = template.shape
+        hasil = cv2.matchTemplate(layar, template, cv2.TM_CCOEFF_NORMED)
+        _, max_val, _, max_loc = cv2.minMaxLoc(hasil)
+
+        if max_val >= threshold:
+            tengah_x = max_loc[0] + (lebar // 2)
+            tengah_y = max_loc[1] + (tinggi // 2)
+            return (tengah_x, tengah_y)
+        return None
 
 # --- UJI COBA KEMAMPUAN LENGKAP BOT ---
 if __name__ == "__main__":
