@@ -1,3 +1,4 @@
+import os
 import time
 import random
 import re
@@ -146,6 +147,70 @@ class BotFarmer(BotRoK):
 
         print(f"[{self.nama}] [SUKSES] Pasukan berhasil berangkat!")
         return True
+
+    def buff_sedang_aktif(self):
+        daftar_ikon_aktif = [
+            "assets/ikon_buff_aktif_24h.png",
+            "assets/ikon_buff_aktif_8h.png",
+        ]
+        for ikon in daftar_ikon_aktif:
+            if os.path.exists(ikon) and self.cari_posisi(ikon, threshold=0.80):
+                return True
+        return False
+
+    def cek_dan_pakai_buff(self):
+        # 1. Cek visual apakah buff gathering (24h atau 8h) sudah aktif
+        if self.buff_sedang_aktif():
+            print(f"[{self.nama}] Buff gathering sudah aktif. Lanjut farming.")
+            return True
+
+        print(f"[{self.nama}] Buff gathering tidak aktif. Mengecek tas...")
+
+        # 2. Cek apakah ikon tas langsung terlihat; kalau bar terlipat, buka dulu
+        if not self.cari_dan_klik("assets/tombol_tas.png", threshold=0.80):
+            if self.tunggu_dan_klik("assets/tombol_buka_menu.png", batas_waktu=3, threshold=0.80):
+                self.jeda_manusia(0.8, 1.2)
+            if not self.tunggu_dan_klik("assets/tombol_tas.png", batas_waktu=4, threshold=0.80):
+                print(f"[{self.nama}] Gagal membuka tas. Skip buff.")
+                return False
+
+        self.jeda_manusia(0.8, 1.2)
+        berhasil_pakai = False
+
+        try:
+            # 3. Pindah ke tab Boosts
+            if not self.tunggu_dan_klik("assets/tab_boosts.png", batas_waktu=4, threshold=0.80):
+                print(f"[{self.nama}] Tab Boosts tidak ketemu. Skip buff.")
+                return False
+            self.jeda_manusia(0.8, 1.2)
+
+            # 4. Prioritas 24 jam dulu, baru 8 jam
+            buff_terpilih = None
+            if os.path.exists("assets/item_buff_24h.png") and self.cari_dan_klik("assets/item_buff_24h.png", threshold=0.80):
+                buff_terpilih = "24 jam"
+            elif os.path.exists("assets/item_buff_8h.png") and self.cari_dan_klik("assets/item_buff_8h.png", threshold=0.80):
+                buff_terpilih = "8 jam"
+
+            if not buff_terpilih:
+                print(f"[{self.nama}] Stok buff 24 jam & 8 jam kosong. Skip buff.")
+                return False
+
+            self.jeda_manusia(0.6, 1.0)
+
+            # 5. Klik Use (langsung aktif)
+            if self.tunggu_dan_klik("assets/tombol_use_buff.png", batas_waktu=3, threshold=0.80):
+                print(f"[{self.nama}] [SUKSES] Buff gathering {buff_terpilih} berhasil diaktifkan!")
+                berhasil_pakai = True
+                self.jeda_manusia(0.8, 1.2)
+            else:
+                print(f"[{self.nama}] Tombol Use tidak ditemukan.")
+
+        finally:
+            # 6. Selalu tutup tas biar bot tidak nyangkut di dalam menu
+            self.tunggu_dan_klik("assets/tombol_tutup_tas.png", batas_waktu=4, threshold=0.80)
+            self.jeda_manusia(0.8, 1.2)
+
+        return berhasil_pakai
 
     def jalankan_otomatis(self, daftar_rss):
         indeks_rss = 0

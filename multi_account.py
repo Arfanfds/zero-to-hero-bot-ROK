@@ -101,6 +101,9 @@ class BotMultiAkun(BotFarmer):
         return self.tunggu_masuk_game(batas_waktu=60)
 
     def kerjakan_satu_karakter(self, daftar_rss):
+        # Cek & aktifkan buff
+        self.cek_dan_pakai_buff()
+
         indeks_rss = 0
         # Pastikan keluar ke peta dulu sebelum cek slot pasukan
         if self.cari_dan_klik("assets/tombol_keluarkota.png"):
@@ -184,5 +187,5 @@ if __name__ == "__main__":
         jumlah_email=cfg["jumlah_email"],
         jumlah_karakter_per_email=cfg["karakter_per_email"],
         daftar_rss=cfg["daftar_rss"],
-        jeda_putaran_menit=(5, 8),
+        jeda_putaran_menit=(60, 80),
     )
