@@ -142,6 +142,10 @@ class BotFarmer(BotRoK):
             return False
         self.jeda_manusia()
 
+        if self.tunggu_dan_klik("assets/tombol_minus_komandan.png", batas_waktu=2, threshold=0.80):
+            print(f"[{self.nama}] Komandan sekunder dilepas.")
+            self.jeda_manusia(0.5, 0.9)
+
         if not self.tunggu_dan_klik("assets/tombol_march.png"):
             return False
 
