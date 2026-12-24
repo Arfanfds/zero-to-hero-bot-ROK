@@ -187,5 +187,5 @@ if __name__ == "__main__":
         jumlah_email=cfg["jumlah_email"],
         jumlah_karakter_per_email=cfg["karakter_per_email"],
         daftar_rss=cfg["daftar_rss"],
-        jeda_putaran_menit=(60, 80),
+        jeda_putaran_menit=(120, 120),
     )
