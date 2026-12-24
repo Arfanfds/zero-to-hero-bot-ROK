@@ -48,18 +48,39 @@ class BotRoK:
 
         return False
 
-    def baca_teks(self, x, y, w, h, threshold_biner=150, simpan_debug=None):
+    def baca_teks(
+            self,
+            x,
+            y,
+            w,
+            h,
+            threshold_biner=150,
+            simpan_debug=None,
+            invert=False,
+            whitelist=None,
+            pakai_otsu=False,
+        ):
             layar = self.ambil_layar()
             potongan = layar[y : y + h, x : x + w]
 
             abu = cv2.cvtColor(potongan, cv2.COLOR_BGR2GRAY)
             besar = cv2.resize(abu, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
-            _, hitam_putih = cv2.threshold(besar, threshold_biner, 255, cv2.THRESH_BINARY)
+
+            tipe_thresh = cv2.THRESH_BINARY_INV if invert else cv2.THRESH_BINARY
+            if pakai_otsu:
+                tipe_thresh |= cv2.THRESH_OTSU
+                _, hitam_putih = cv2.threshold(besar, 0, 255, tipe_thresh)
+            else:
+                _, hitam_putih = cv2.threshold(besar, threshold_biner, 255, tipe_thresh)
 
             if simpan_debug:
                 cv2.imwrite(simpan_debug, hitam_putih)
 
-            return pytesseract.image_to_string(hitam_putih, config="--psm 7").strip()
+            konfig = "--psm 7"
+            if whitelist:
+                konfig += f" -c tessedit_char_whitelist={whitelist}"
+
+            return pytesseract.image_to_string(hitam_putih, config=konfig).strip()
 
     def tunggu_dan_klik(self, path_template, batas_waktu=5, threshold=0.85):
         waktu_mulai = time.time()
