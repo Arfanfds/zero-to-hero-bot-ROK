@@ -1,20 +1,19 @@
 import re
-from multi_account import BotMultiAkun, KONFIGURASI_INSTANCE
-from excel_stok import ManajerExcelStok
+import config
+from bot.multi_account import BotMultiAkun
+from bot.excel_stok import ManajerExcelStok
 
 
 class BotCekStok(BotMultiAkun):
-    # Ganti semua kotak (x, y, w, h) ini dengan hasil pengukuran buat_template.py
-    KOTAK_KD = (268, 7, 59, 24)
-    KOTAK_GOV_ID = (544, 148, 121, 23)
+    KOTAK_KD = config.KOTAK_KD
+    KOTAK_GOV_ID = config.KOTAK_GOV_ID
 
-    KOTAK_STAT_FOOD = (900, 246, 135, 30)
-    KOTAK_STAT_WOOD = (900, 318, 135, 30)
-    KOTAK_STAT_STONE = (900, 390, 135, 30)
-    KOTAK_STAT_GOLD = (900, 462, 135, 30)
+    KOTAK_STAT_FOOD = config.KOTAK_STAT_FOOD
+    KOTAK_STAT_WOOD = config.KOTAK_STAT_WOOD
+    KOTAK_STAT_STONE = config.KOTAK_STAT_STONE
+    KOTAK_STAT_GOLD = config.KOTAK_STAT_GOLD
 
-    # Koordinat cadangan tombol profil pojok kiri atas (1280x720)
-    KOORD_PROFIL = (55, 55)
+    KOORD_PROFIL = config.KOORD_PROFIL
 
     def konversi_ke_m(self, teks):
         """Ubah teks seperti '349.3M', '1.2B', '1B', '520K' menjadi float satuan M."""
@@ -160,7 +159,7 @@ class BotCekStok(BotMultiAkun):
         )
         return kd
     
-    def jalankan_scan_stok(self, jumlah_email, jumlah_karakter_per_email, file_excel="stock_rss_bot.xlsx"):
+    def jalankan_scan_stok(self, jumlah_email, jumlah_karakter_per_email, file_excel=config.FILE_EXCEL_STOK):
         manajer = ManajerExcelStok(file_excel)
         kd_terupdate = set()
 
@@ -194,7 +193,7 @@ class BotCekStok(BotMultiAkun):
 
 
 if __name__ == "__main__":
-    cfg = KONFIGURASI_INSTANCE[0]
+    cfg = config.KONFIGURASI_INSTANCE[0]
     scanner = BotCekStok(cfg["nama"], cfg["port"])
     scanner.jalankan_scan_stok(
         jumlah_email=cfg["jumlah_email"],

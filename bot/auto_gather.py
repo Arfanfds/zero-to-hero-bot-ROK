@@ -2,7 +2,7 @@ import os
 import time
 import random
 import re
-from bot_dasar import BotRoK
+from bot.bot_dasar import BotRoK
 
 
 class BotFarmer(BotRoK):
