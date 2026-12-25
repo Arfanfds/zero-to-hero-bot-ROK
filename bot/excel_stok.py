@@ -1,3 +1,4 @@
+import config
 import os
 from datetime import datetime
 import openpyxl
@@ -11,7 +12,7 @@ class ManajerExcelStok:
     DEFAULT_STORAGE = (0.7, 0.7, 0.525, 0.35)  # Food, Wood, Stone, Gold (dalam M)
     DEFAULT_TAX = 0.19
 
-    def __init__(self, path_file="stock_rss_bot.xlsx"):
+    def __init__(self, path_file=config.FILE_EXCEL_STOK):
         self.path_file = path_file
         self._siapkan_gaya()
 
@@ -417,4 +418,7 @@ class ManajerExcelStok:
         )
 
     def simpan(self):
+        folder = os.path.dirname(self.path_file)
+        if folder:
+            os.makedirs(folder, exist_ok=True)
         self.wb.save(self.path_file)

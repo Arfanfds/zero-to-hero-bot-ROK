@@ -1,3 +1,5 @@
+import os
+import config
 import time
 import random
 import cv2
@@ -73,8 +75,10 @@ class BotRoK:
             else:
                 _, hitam_putih = cv2.threshold(besar, threshold_biner, 255, tipe_thresh)
 
-            if simpan_debug:
-                cv2.imwrite(simpan_debug, hitam_putih)
+            if simpan_debug and config.DEBUG_MODE:
+                os.makedirs(config.FOLDER_DEBUG, exist_ok=True)
+                path_debug = os.path.join(config.FOLDER_DEBUG, os.path.basename(simpan_debug))
+                cv2.imwrite(path_debug, hitam_putih)
 
             konfig = "--psm 7"
             if whitelist:

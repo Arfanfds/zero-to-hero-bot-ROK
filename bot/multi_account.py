@@ -1,13 +1,14 @@
 import time
 import random
-from auto_gather import BotFarmer
+import config
+from bot.auto_gather import BotFarmer
 
 
 class BotMultiAkun(BotFarmer):
-    # Titik koordinat default (1280x720) — sesuaikan dengan hasil catatanmu
-    KOORD_KARTU_KIRI = (338, 272)
-    KOORD_KARTU_KANAN = (807, 272)
-    KOORD_EMAIL_BAWAH = (637, 484)
+    KONFIGURASI_INSTANCE = config.KONFIGURASI_INSTANCE
+    KOORD_KARTU_KIRI = config.KOORD_KARTU_KIRI
+    KOORD_KARTU_KANAN = config.KOORD_KARTU_KANAN
+    KOORD_EMAIL_BAWAH = config.KOORD_EMAIL_BAWAH
 
     def tunggu_masuk_game(self, batas_waktu=45):
             print(f"[{self.nama}] Menunggu loading game selesai...")
@@ -153,35 +154,9 @@ class BotMultiAkun(BotFarmer):
                 break
 
 
-# --- KONFIGURASI JENDELA EMULATOR (Mudah Ditambah Nanti) ---
-KONFIGURASI_INSTANCE = [
-    {
-        "nama": "Jendela_1",
-        "port": 5555,
-        "jumlah_email": 3,
-        "karakter_per_email": 2,
-        "daftar_rss": [
-            "assets/tombol_search_food.png",
-            "assets/tombol_search_wood.png",
-            "assets/tombol_search_stone.png",
-            "assets/tombol_search_gold.png",
-            "assets/tombol_search_gold.png"
-        ],
-    },
-    # Nanti kalau mau tambah BlueStacks ke-2, tinggal buka komentar ini:
-    # {
-    #     "nama": "Jendela_2",
-    #     "port": 5565,
-    #     "jumlah_email": 3,
-    #     "karakter_per_email": 2,
-    #     "daftar_rss": ["assets/tombol_search_food.png"],
-    # },
-]
-
-
 if __name__ == "__main__":
     # Untuk uji coba 1 jendela:
-    cfg = KONFIGURASI_INSTANCE[0]
+    cfg = config.KONFIGURASI_INSTANCE[0]
     bot = BotMultiAkun(cfg["nama"], cfg["port"])
     bot.jalankan_putaran_multi_akun(
         jumlah_email=cfg["jumlah_email"],
