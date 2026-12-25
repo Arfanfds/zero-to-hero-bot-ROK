@@ -30,6 +30,18 @@ class BotRoK:
         self.device.click(x_final, y_final)
         print(f"[{self.nama}] Klik di ({x_final}, {y_final})")
 
+    def swipe_acak(self, x1, y1, x2, y2, durasi=0.40, toleransi=8):
+            x1_final = x1 + random.randint(-toleransi, toleransi)
+            y1_final = y1 + random.randint(-toleransi, toleransi)
+            x2_final = x2 + random.randint(-toleransi, toleransi)
+            y2_final = y2 + random.randint(-toleransi, toleransi)
+            durasi_final = round(random.uniform(durasi * 0.9, durasi * 1.1), 2)
+            self.device.swipe(x1_final, y1_final, x2_final, y2_final, duration=durasi_final)
+            print(
+                f"[{self.nama}] Swipe dari ({x1_final}, {y1_final}) "
+                f"ke ({x2_final}, {y2_final}) ({durasi_final}s)"
+            )
+
     def cari_dan_klik(self, path_template, threshold=0.85):
         layar = self.ambil_layar()
         template = cv2.imread(path_template)

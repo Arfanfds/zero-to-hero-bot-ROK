@@ -12,9 +12,8 @@ def jalankan_multi_gather():
         jumlah_email=cfg["jumlah_email"],
         jumlah_karakter_per_email=cfg["karakter_per_email"],
         daftar_rss=cfg["daftar_rss"],
-        jeda_putaran_menit=(120, 150)
+        jeda_putaran_menit=cfg["jeda_putaran_menit"]
     )
-
 
 def jalankan_cek_stok():
     cfg = config.KONFIGURASI_INSTANCE[0]
@@ -25,17 +24,14 @@ def jalankan_cek_stok():
         file_excel=config.FILE_EXCEL_STOK,
     )
 
-
 def jalankan_buat_template():
     subprocess.run([sys.executable, "tools/buat_template.py"], check=False)
-
 
 MENU_FITUR = {
     "1": ("Auto Gather (Multi-Akun)", "gather", jalankan_multi_gather),
     "2": ("Cek Stok RSS (Update Excel)", "stok", jalankan_cek_stok),
     "3": ("Buka Alat Potong Template & Koordinat", "template", jalankan_buat_template),
 }
-
 
 def tampilkan_menu():
     print("\n==========================================")
@@ -45,7 +41,6 @@ def tampilkan_menu():
         print(f"  [{kode}] {label}  (shortcut: {arg})")
     print("  [0] Keluar")
     print("==========================================")
-
 
 def main():
     # Mode cepat lewat argumen terminal, misal: python main.py stok
@@ -78,7 +73,6 @@ def main():
                 print("\n[MAIN] Fitur dihentikan, kembali ke menu utama.")
         else:
             print("[INFO] Pilihan tidak valid, masukkan angka sesuai menu.")
-
 
 if __name__ == "__main__":
     main()
