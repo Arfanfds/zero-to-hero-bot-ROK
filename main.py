@@ -1,7 +1,6 @@
 import sys
 import subprocess
 import config
-from bot.auto_gather import BotFarmer
 from bot.multi_account import BotMultiAkun
 from bot.cek_stok import BotCekStok
 
@@ -15,12 +14,6 @@ def jalankan_multi_gather():
         daftar_rss=cfg["daftar_rss"],
         jeda_putaran_menit=(120, 150)
     )
-
-
-def jalankan_single_gather():
-    cfg = config.KONFIGURASI_INSTANCE[0]
-    bot = BotFarmer(cfg["nama"], cfg["port"])
-    bot.jalankan_otomatis(daftar_rss=cfg["daftar_rss"])
 
 
 def jalankan_cek_stok():
@@ -39,9 +32,8 @@ def jalankan_buat_template():
 
 MENU_FITUR = {
     "1": ("Auto Gather (Multi-Akun)", "gather", jalankan_multi_gather),
-    "2": ("Auto Gather (1 Akun / Uji Coba)", "single", jalankan_single_gather),
-    "3": ("Cek Stok RSS (Update Excel)", "stok", jalankan_cek_stok),
-    "4": ("Buka Alat Potong Template & Koordinat", "template", jalankan_buat_template),
+    "2": ("Cek Stok RSS (Update Excel)", "stok", jalankan_cek_stok),
+    "3": ("Buka Alat Potong Template & Koordinat", "template", jalankan_buat_template),
 }
 
 
@@ -64,13 +56,14 @@ def main():
                 print(f"[MAIN] Menjalankan: {label}")
                 fungsi()
                 return
-        print(f"[ERROR] Perintah '{perintah}' tidak dikenali. Pilihan: gather, single, stok, template")
+        daftar_shortcut = ", ".join(arg for _, arg, _ in MENU_FITUR.values())
+        print(f"[ERROR] Perintah '{perintah}' tidak dikenali. Pilihan: {daftar_shortcut}")
         return
 
     # Mode menu interaktif
     while True:
         tampilkan_menu()
-        pilihan = input("Pilih fitur (0-4): ").strip()
+        pilihan = input(f"Pilih fitur (0-{len(MENU_FITUR)}): ").strip()
 
         if pilihan == "0":
             print("Keluar dari bot.")
