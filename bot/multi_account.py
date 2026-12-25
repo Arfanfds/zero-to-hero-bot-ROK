@@ -6,9 +6,14 @@ from bot.auto_gather import BotFarmer
 
 class BotMultiAkun(BotFarmer):
     KONFIGURASI_INSTANCE = config.KONFIGURASI_INSTANCE
+    KOORD_PROFIL = config.KOORD_PROFIL
     KOORD_KARTU_KIRI = config.KOORD_KARTU_KIRI
     KOORD_KARTU_KANAN = config.KOORD_KARTU_KANAN
     KOORD_EMAIL_BAWAH = config.KOORD_EMAIL_BAWAH
+    SWIPE_EMAIL_DARI = config.SWIPE_EMAIL_DARI
+    SWIPE_EMAIL_KE = config.SWIPE_EMAIL_KE
+    JUMLAH_SWIPE_EMAIL = config.JUMLAH_SWIPE_EMAIL
+    DURASI_SWIPE_EMAIL = config.DURASI_SWIPE_EMAIL
 
     def tunggu_masuk_game(self, batas_waktu=45):
             print(f"[{self.nama}] Menunggu loading game selesai...")
@@ -32,10 +37,26 @@ class BotMultiAkun(BotFarmer):
             print(f"[{self.nama}] Waktu loading habis (timeout).")
             return False
 
+    def buka_profil(self, maks_coba=2):
+        for percobaan in range(1, maks_coba + 1):
+            self.tap_acak(*self.KOORD_PROFIL, toleransi=6)
+            self.jeda_manusia(0.8, 1.2)
+
+            # Verifikasi halaman Governor Profile benar-benar terbuka
+            if self.cari_posisi("assets/tombol_settings.png", threshold=0.80) or self.cari_posisi(
+                "assets/tombol_tutup_profil.png", threshold=0.80
+            ):
+                return True
+
+            print(f"[{self.nama}] Halaman profil belum terbuka (percobaan {percobaan}/{maks_coba}), mencoba ulang...")
+            self.jeda_manusia(0.8, 1.2)
+
+        print(f"[{self.nama}] Gagal membuka halaman profil.")
+        return False
+
     def buka_pengaturan(self):
-        if not self.tunggu_dan_klik("assets/tombol_profil.png", batas_waktu=8):
+        if not self.buka_profil():
             return False
-        self.jeda_manusia()
 
         if not self.tunggu_dan_klik("assets/tombol_settings.png", batas_waktu=5):
             return False
@@ -74,7 +95,7 @@ class BotMultiAkun(BotFarmer):
 
         return self.tunggu_masuk_game()
 
-    def ganti_email(self):
+    def ganti_email(self, perlu_scroll=True):
         print(f"\n[{self.nama}] --- Pindah ke email berikutnya ---")
         if not self.buka_pengaturan():
             return False
@@ -91,6 +112,20 @@ class BotMultiAkun(BotFarmer):
             return False
         self.jeda_manusia(1.0, 1.5)
 
+        # Jika email lebih dari 3, scroll dropdown ke paling bawah dulu
+        if perlu_scroll and self.JUMLAH_SWIPE_EMAIL > 0:
+            print(f"[{self.nama}] Scroll daftar email ke bawah ({self.JUMLAH_SWIPE_EMAIL}x)...")
+            for _ in range(self.JUMLAH_SWIPE_EMAIL):
+                self.swipe_acak(
+                    *self.SWIPE_EMAIL_DARI,
+                    *self.SWIPE_EMAIL_KE,
+                    durasi=self.DURASI_SWIPE_EMAIL,
+                    toleransi=8,
+                )
+                self.jeda_manusia(0.4, 0.7)
+            # Beri jeda supaya animasi list berhenti sebelum klik
+            self.jeda_manusia(0.5, 0.8)
+
         # Klik slot email paling bawah pada dropdown
         print(f"[{self.nama}] Memilih email paling bawah di dropdown...")
         self.tap_acak(*self.KOORD_EMAIL_BAWAH, toleransi=8)
@@ -100,7 +135,7 @@ class BotMultiAkun(BotFarmer):
             return False
 
         return self.tunggu_masuk_game(batas_waktu=60)
-
+    
     def kerjakan_satu_karakter(self, daftar_rss):
         # Cek & aktifkan buff
         self.cek_dan_pakai_buff()
@@ -140,7 +175,7 @@ class BotMultiAkun(BotFarmer):
                                 break
 
                     # Kalau belum di email terakhir (atau agar terus berputar), pindah ke email berikutnya
-                    if not self.ganti_email():
+                    if not self.ganti_email(perlu_scroll=(jumlah_email > 3)):
                         print(f"[{self.nama}] Gagal ganti email, mencoba ulang setelah jeda singkat...")
                         time.sleep(10)
 
@@ -162,5 +197,5 @@ if __name__ == "__main__":
         jumlah_email=cfg["jumlah_email"],
         jumlah_karakter_per_email=cfg["karakter_per_email"],
         daftar_rss=cfg["daftar_rss"],
-        jeda_putaran_menit=(120, 120),
+        jeda_putaran_menit=cfg["jeda_putaran_menit"],
     )

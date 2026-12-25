@@ -109,10 +109,8 @@ class BotCekStok(BotMultiAkun):
         return hasil
 
     def baca_governor_id(self):
-        # Buka Governor Profile (coba template, jika gagal pakai koordinat tetap)
-        if not self.tunggu_dan_klik("assets/tombol_profil.png", batas_waktu=3, threshold=0.75):
-            self.tap_acak(*self.KOORD_PROFIL, toleransi=6)
-        self.jeda_manusia(1.0, 1.5)
+        if not self.buka_profil():
+            return "UNKNOWN"
 
         gov_id = "UNKNOWN"
         try:
@@ -180,9 +178,10 @@ class BotCekStok(BotMultiAkun):
 
                 # Jika masih ada email berikutnya, pindah email
                 if i < jumlah_email - 1:
-                    if not self.ganti_email():
+                    if not self.ganti_email(perlu_scroll=(jumlah_email > 3)):
                         print(f"[{self.nama}] Gagal ganti email, menghentikan scan.")
                         break
+
         except KeyboardInterrupt:
             print(f"\n[{self.nama}] Scan dihentikan manual.")
         finally:
